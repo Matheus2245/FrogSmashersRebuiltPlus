@@ -1,0 +1,256 @@
+using FrogSmashers.Core;
+using FrogSmashers.Network;
+
+namespace FrogSmashers.Client;
+
+internal sealed partial class MenuController
+{
+    private IReadOnlyList<MenuEntry> TrainingRows()
+    {
+        var options = game.Match.TrainingSetup;
+        int botCount = options.BotCount;
+        var rows = new List<MenuEntry>
+        {
+            new(
+                "training-bots",
+                "BOTS",
+                RepeatAdjust: true,
+                Value: botCount.ToString(),
+                ValueSample: "1",
+                Change: amount => options.ChangeBotCount(amount)
+            ),
+            new(
+                "training-color",
+                "YOUR COLOR",
+                Value: PlayerPalette.Name(options.ColorIndex),
+                ValueSample: "RANDOM",
+                Change: amount => options.ChangeColor(amount)
+            ),
+            new(
+                "training-arena",
+                "ARENA",
+                Value: options.ArenaIndex < 0 ? "RANDOM" : game.Assets.Data.Maps[options.ArenaIndex].Name,
+                ValueSample: "RANDOM",
+                Change: amount => options.ChangeArena(game.Assets.Data.Maps, amount)
+            ),
+            new(
+                "start-training",
+                "START TRAINING",
+                () => game.StartTraining(HintDevice),
+                Role: MenuRole.Positive
+            ),
+        };
+        return rows;
+    }
+
+    private IReadOnlyList<MenuEntry> BuildEntries()
+    {
+        switch (Screen)
+        {
+            case GameScreen.Main:
+                return
+                [
+                    new("local", "LOCAL", () => ShowSeats()),
+                    new("training", "TRAINING", () => Open(GameScreen.Training)),
+                    new("random", "RANDOM", () => Open(GameScreen.RandomRounds)),
+                    new("online", "ONLINE", OpenOnline),
+                    new("join-clipboard-lobby", "JOIN CLIPBOARD", JoinClipboardLobby),
+                    Link("SETTINGS", GameScreen.Settings),
+                    Link("EXTRAS", GameScreen.Extras),
+                    new("quit", "QUIT", game.Exit, Role: MenuRole.Destructive),
+                ];
+            case GameScreen.Training:
+                return TrainingRows();
+            case GameScreen.RandomRounds:
+                return
+                [
+                    new(
+                        "random-rounds",
+                        "ROUNDS",
+                        RepeatAdjust: true,
+                        Value: RandomOptions.RoundsLabel(game.RandomRounds),
+                        ValueSample: RandomOptions.RandomRoundsSample,
+                        Change: amount => game.RandomRounds = RandomOptions.ChangeRounds(game.RandomRounds, amount)
+                    ),
+                    new(
+                        "random-sound",
+                        "SOUND",
+                        RepeatAdjust: true,
+                        Value: RandomOptions.SoundLabel(game.RandomSound),
+                        ValueSample: RandomOptions.DefaultSoundSample,
+                        Change: amount => game.RandomSound = RandomOptions.ChangeSound(game.RandomSound, amount)
+                    ),
+                    new(
+                        "random-modifiers",
+                        "MODIFIERS",
+                        RepeatAdjust: true,
+                        Value: RandomOptions.ModifiersLabel(game.RandomModifiers),
+                        ValueSample: RandomOptions.DefaultModifiersSample,
+                        Change: amount => game.RandomModifiers = RandomOptions.ChangeModifiers(game.RandomModifiers, amount)
+                    ),
+                    new("start-random", "START RANDOM", StartRandomMode, Role: MenuRole.Positive),
+                ];
+            case GameScreen.Extras:
+                return
+                [
+                    new(
+                        "play-intro",
+                        "INTRO",
+                        () =>
+                        {
+                            game.Cinematics.StartIntro();
+                            Screen = GameScreen.Intro;
+                        }
+                    ),
+                    new("credits", "CREDITS", OpenCredits),
+                ];
+            case GameScreen.Seats:
+                return [];
+            case GameScreen.LobbyMenu:
+                var lobbyRows = new List<MenuEntry>();
+                if (game.Lobby.IsHost)
+                    lobbyRows.Add(MatchStartEntry());
+                lobbyRows.Add(Link("MATCH SETTINGS", GameScreen.MatchSettings));
+                lobbyRows.Add(Link("MODIFIERS", GameScreen.Modifiers));
+                if (game.Lobby.IsHost)
+                    lobbyRows.Add(Link("EDIT SLOTS", GameScreen.SlotEditor));
+                lobbyRows.Add(Link("SETTINGS", GameScreen.Settings));
+                lobbyRows.Add(Link("VIEW PLAYERS", GameScreen.ViewPlayers));
+                if (game.Online.Lobby == null || game.Online.Lobby is SteamLobby)
+                {
+                    var steamLobby = game.Online.Lobby as SteamLobby;
+                    if (steamLobby == null || steamLobby.CanInviteFriends)
+                        lobbyRows.Add(new("invite-friends", "INVITE FRIENDS", InviteFriends, Role: MenuRole.Positive));
+                    if (steamLobby?.ShareCodeChanged != true)
+                        lobbyRows.Add(
+                            new(
+                                "copy-lobby-code",
+                                "COPY LOBBY CODE",
+                                CopyLobbyCode,
+                                Role: MenuRole.Positive,
+                                DisabledReason: steamLobby?.ShareCodeUnavailable
+                            )
+                        );
+                    if (steamLobby is { IsHost: true, Privacy: LobbyPrivacy.PrivateCode })
+                        lobbyRows.Add(new("change-code", "CHANGE CODE", ChangeLobbyCode, Role: MenuRole.Destructive));
+                }
+                if (game.Online.Lobby == null)
+                    lobbyRows.Add(new("online-options", "ONLINE OPTIONS", OpenOnline));
+                lobbyRows.Add(new("quit-lobby", "QUIT LOBBY", game.MainMenu, Role: MenuRole.Destructive));
+                return lobbyRows;
+            case GameScreen.SlotEditor:
+                return [];
+            case GameScreen.ViewPlayers:
+                return PlayerRows();
+            case GameScreen.Settings:
+                return PersonalRows();
+            case GameScreen.Graphics:
+                return GraphicsRows();
+            case GameScreen.Rollback:
+                return RollbackRows();
+            case GameScreen.MatchSettings:
+                return MatchRows();
+            case GameScreen.Modifiers:
+                return ModifierRows();
+            case GameScreen.Online:
+                return [Link("CREATE LOBBY", GameScreen.CreateLobby), Link("JOIN LOBBY", GameScreen.JoinLobby)];
+            case GameScreen.CreateLobby:
+                var creation = new List<MenuEntry>
+                {
+                    new(
+                        "max-players",
+                        "MAX PLAYERS",
+                        RepeatAdjust: true,
+                        Value: Creation.Capacity(game.Lobby.Roster).ToString(),
+                        Change: amount => Creation.ChangeCapacity(amount, game.Lobby.Roster)
+                    ),
+                    new("type", "TYPE", Value: Creation.TypeLabel, Change: Creation.CycleType),
+                };
+                creation.Add(Link("ADVANCED", GameScreen.CreateLobbyAdvanced) with { Disabled = Creation.Lan });
+                creation.Add(new("create-lobby", "CREATE LOBBY", CreateOnlineLobby));
+                return creation;
+            case GameScreen.CreateLobbyAdvanced:
+                return
+                [
+                    new(
+                        "steam-api",
+                        "STEAM API",
+                        Value: game.Settings.SteamTransport == SteamTransport.Legacy ? "LEGACY" : "SOCKETS",
+                        Change: _ =>
+                        {
+                            game.Settings.SteamTransport =
+                                game.Settings.SteamTransport == SteamTransport.Legacy
+                                    ? SteamTransport.Sockets
+                                    : SteamTransport.Legacy;
+                            game.ScheduleSettingsSave();
+                        }
+                    ),
+                ];
+            case GameScreen.JoinLobby:
+                return
+                [
+                    Link("BROWSE STEAM LOBBIES", GameScreen.BrowseSteam),
+                    new("join-clipboard-lobby", "JOIN CLIPBOARD LOBBY", JoinClipboardLobby),
+                    Link("BROWSE LAN LOBBIES", GameScreen.BrowseLan),
+                    Link("JOIN BY ADDRESS", GameScreen.JoinUdp),
+                ];
+            case GameScreen.BrowseSteam or GameScreen.BrowseLan:
+                return browserEntries;
+            case GameScreen.InviteFriends:
+                return FriendRows();
+            case GameScreen.JoinUdp:
+                return
+                [
+                    new("address", "ADDRESS", BeginAddressEdit, Value: JoinAddress),
+                    new("join-lobby", "JOIN LOBBY", () => game.BeginLobby("udp:" + JoinAddress, false)),
+                    new("join-clipboard-address", "JOIN CLIPBOARD ADDRESS", JoinClipboardAddress),
+                ];
+            case GameScreen.Connecting:
+                return [new("cancel", "CANCEL", game.CancelConnection)];
+            case GameScreen.Playing:
+                if (!game.Match.Paused)
+                    return [];
+                var pauseRows = new List<MenuEntry>();
+                if (game.Match.IsTraining)
+                    pauseRows.Add(
+                        new(
+                            "training-bot-difficulty",
+                            "BOT DIFFICULTY",
+                            Value: TrainingDifficultyLabel(game.Match.TrainingDifficulty),
+                            ValueSample: "NONE",
+                            Change: amount => game.Match.ChangeTrainingDifficulty(amount)
+                        )
+                    );
+                // Training pause stays minimal: bot difficulty + exit only.
+                // SETTINGS remains available from the main pause menu.
+                if (!game.Match.IsTraining)
+                    pauseRows.Add(Link("SETTINGS", GameScreen.Settings));
+                if (game.Online.Lobby != null)
+                    pauseRows.Add(Link("VIEW PLAYERS", GameScreen.ViewPlayers));
+                if ((game.RandomModeDevice >= 0 || game.Match.IsTraining) && game.Match.Network == null)
+                    pauseRows.Add(new("return-to-lobby", "MAIN MENU", game.MainMenu, Role: MenuRole.Destructive));
+                else if (game.Online.Lobby == null || game.Online.Lobby.IsHost)
+                    pauseRows.Add(new("return-to-lobby", "RETURN TO LOBBY", game.ReturnToLobby));
+                if (!(game.RandomModeDevice >= 0 && game.Match.Network == null) && !game.Match.IsTraining)
+                    pauseRows.Add(new("quit-game", "QUIT GAME", game.MainMenu, Role: MenuRole.Destructive));
+                return pauseRows;
+            case GameScreen.RandomFinished:
+                return
+                [
+                    new("random-again", "ANOTHER RANDOM", () => game.StartRandom(game.RandomModeDevice)),
+                    new("random-main", "MAIN MENU", game.MainMenu, Role: MenuRole.Destructive),
+                ];
+            case GameScreen.Bindings:
+                string[] names = ["LEFT", "RIGHT", "UP", "DOWN", "JUMP", "BAT", "TONGUE", "STRAFE"];
+                return names
+                    .Select((name, i) => BindingEntry(name, i))
+                    .Prepend(new MenuEntry("binding-device", BindingTitle, Change: CycleBindingDevice, IsTitle: true))
+                    .Append(
+                        new MenuEntry("reset-to-default", "RESET TO DEFAULT", ResetBindings, Role: MenuRole.Destructive)
+                    )
+                    .ToArray();
+            default:
+                return [];
+        }
+    }
+}

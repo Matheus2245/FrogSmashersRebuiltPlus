@@ -1,0 +1,33 @@
+namespace FrogSmashers.Client;
+
+internal enum GameScreen
+{
+    Intro,
+    Title,
+    Main,
+    Seats,
+    Online,
+    Connecting,
+    Playing,
+    Settings,
+    Graphics,
+    Rollback,
+    MatchSettings,
+    Modifiers,
+    LobbyMenu,
+    SlotEditor,
+    ViewPlayers,
+    CreateLobby,
+    CreateLobbyAdvanced,
+    JoinLobby,
+    BrowseSteam,
+    BrowseLan,
+    InviteFriends,
+    JoinUdp,
+    Extras,
+    Training,
+    RandomRounds,
+    Bindings,
+    Outro,
+    RandomFinished,
+}

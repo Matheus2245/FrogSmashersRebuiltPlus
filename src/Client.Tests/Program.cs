@@ -1,0 +1,76 @@
+internal static class Program
+{
+    private static int checks;
+
+    private static void Check(bool value, string description)
+    {
+        checks++;
+        if (!value)
+        {
+            throw new Exception(description);
+        }
+    }
+
+    private static int Main(string[] args)
+    {
+        try
+        {
+            string? root = null;
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                foreach (
+                    string path in new[]
+                    {
+                        Path.Combine(dir.FullName, "Content"),
+                        Path.Combine(dir.FullName, "src", "ContentBuild"),
+                    }
+                )
+                {
+                    if (File.Exists(Path.Combine(path, "content.json")))
+                    {
+                        root = path;
+                        break;
+                    }
+                }
+
+                if (root != null)
+                {
+                    break;
+                }
+            }
+
+            Check(root != null, "Content manifest missing");
+            bool backend = args.Contains("--audio");
+            AudioTests.Run(backend, Check);
+            AudioContentTests.Run(root!, Check);
+            InputTests.Run(Check);
+            ControllerBindingTests.Run(Check);
+            MenuSetupTests.Run(root!, Check);
+            TrainingOptionsTests.Run(Check);
+            DifficultyConfirmTests.Run(Check);
+            RandomOptionsTests.Run(Check);
+            MenuArchitectureTests.Run(Check);
+            SettingsSaveTests.Run(Check);
+            Ipv6FirewallTests.Run(Check);
+            MenuRepeatTests.Run(Check);
+            LocalTestLauncherTests.Run(Check);
+            LobbyMenuTests.Run(Check);
+            LobbyPresentationTests.Run(Check);
+            SmokeTests.Run(Check);
+            BunkerEffectsTests.Run(root!, Check);
+            CameraTests.Run(Check);
+            if (args.Contains("--audio"))
+            {
+                AudioBackendTests.Run(root!, Check);
+            }
+
+            Console.WriteLine($"PASS: {checks} client checks");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("FAIL: " + ex);
+            return 1;
+        }
+    }
+}

@@ -1,0 +1,18 @@
+Frog Smashers Rebuilt is a modified version of Frog Smashers.
+Frog Smashers Rebuilt+ is a further modified version of Frog Smashers Rebuilt.
+
+Frog Smashers Rebuilt+ Credits:
+Plus mod and other changes: Matheus2245 (Matheus Pessanha)
+MonoGame port and other changes: Tater (@sjrc6)
+Modifier gameplay reference: PNone (https://github.com/PNone/frogsmashers)
+
+Original Frog Smashers credits:
+Programming / Design: Ruan Rothmann (@rrza)
+Art / Animation: Mike Scott (@mikescottiskiff)
+Additional Art: Ben Rausch (@Ben_Rausch) and Stuart Coutts
+Sound: Jason Sutherland
+
+Original game: https://raithza.itch.io/frogsmashers
+Original source: https://github.com/ruanrothmann/frogsmashers
+Plus mod source: https://github.com/Matheus2245/FrogSmashersRebuiltPlus
+License: LICENSE.md

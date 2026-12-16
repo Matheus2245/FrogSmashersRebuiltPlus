@@ -1,0 +1,18 @@
+{
+  "Fonts": [
+    {
+      "Source": "Retroville-repaired.ttf",
+      "Name": "retroville",
+      "PixelSize": 10,
+      "LineHeight": 10
+    },
+    {
+      "Source": "ArcadeClassic-repaired.ttf",
+      "Name": "arcade",
+      "PixelSize": 14,
+      "Rasterizer": "outlines",
+      "LineHeight": 10,
+      "Fallback": "retroville"
+    }
+  ]
+}

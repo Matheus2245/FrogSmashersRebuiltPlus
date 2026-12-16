@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+/.build/
+**/__pycache__/
+*.py[cod]
+build-*.log
