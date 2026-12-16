@@ -8,7 +8,7 @@ A mod of **Frog Smashers Rebuilt** made by **Matheus2245 (Matheus Pessanha)**.
 
 The base game is a MonoGame port of **Frog Smashers**, for Windows and Linux, with up to eight players in local and online (rollback) multiplayer. This `+` adds training and random-match menus, more bot difficulties, a larger color palette, music fixes, and several quality-of-life tweaks — without changing the essence of the original game.
 
-> **Full transparency:** I, Matheus, **still don't know how to program games or mods from scratch yet**. This mod was made with the help of an AI — **OpenRouter**, used through **Cline in VS Code**. I planned and requested the changes, tested them by playing, and take responsibility for the result, but it would be dishonest to take sole credit for the code without saying that I used AI. If you don't like AI, **just don't play** — no hard feelings. Full credit for the original game goes to the creators below.
+> **Full transparency:** I, Matheus, **still don't know how to program games or mods from scratch yet**. This mod was made with the help of an AI — **OpenRouter**, used through **Cline in VS Code**. I planned and requested the changes, tested them by playing, and take responsibility for the result, it would be dishonest to take sole credit for the code without saying that I used AI. If you don't like AI, **just don't play** — no hard feelings. Full credit for the original game goes to the creators below.
 
 ## Screenshots
 
